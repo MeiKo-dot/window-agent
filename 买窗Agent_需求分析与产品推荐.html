@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>买窗Agent · 需求分析与产品推荐</title>
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --card: #FFFFFF;
+    --accent: #1D9E75;
+    --accent-light: #E8F5EF;
+    --accent-dark: #0F6E56;
+    --text: #2D2D2D;
+    --text-mid: #5C5C5C;
+    --text-light: #8A8A8A;
+    --border: rgba(0,0,0,0.08);
+    --amber: #D4A24E;
+    --amber-light: #FDF6EC;
+    --tag-bg: #E1F5EE;
+    --tag-text: #085041;
+    --font-display: 'Georgia', 'Noto Serif SC', 'STSong', 'SimSun', serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased; min-height: 100vh; padding: 40px 16px; }
+  .page { max-width: 520px; margin: 0 auto; }
+
+  /* ---- Phase: Welcome ---- */
+  .welcome { text-align: center; padding: 40px 0 20px; }
+  .welcome-icon { font-size: 48px; margin-bottom: 12px; }
+  .welcome-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .welcome-sub { font-size: 13px; color: var(--text-light); margin-bottom: 32px; }
+  .welcome-features { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 32px; }
+  .welcome-feature { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 10px; text-align: center; }
+  .welcome-feature-icon { font-size: 22px; margin-bottom: 6px; }
+  .welcome-feature-text { font-size: 12px; color: var(--text-light); }
+
+  /* ---- Phase: Form ---- */
+  .form-header { text-align: center; margin-bottom: 28px; display: none; }
+  .form-header .form-header-label { font-size: 11px; color: var(--text-light); letter-spacing: 2px; margin-bottom: 4px; }
+  .form-header .form-header-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .progress { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px; }
+  .progress-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
+  .progress-dot.done { background: var(--accent); }
+  .progress-dot.active { width: 24px; border-radius: 4px; background: var(--text); }
+  .step { display: none; animation: fadeIn 0.3s ease; }
+  .step.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .step-q { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .step-hint { font-size: 12px; color: var(--text-light); margin-bottom: 18px; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+  .card-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 14px; cursor: pointer; transition: all 0.2s; text-align: center; user-select: none; }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card.sel { border-color: var(--accent); border-width: 1.5px; background: var(--accent-light); }
+  .card-icon { font-size: 24px; display: block; margin-bottom: 8px; }
+  .card-label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 2px; }
+  .card-desc { font-size: 11px; color: var(--text-light); display: block; }
+  .site-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .site-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 8px; text-align: center; cursor: pointer; transition: all 0.2s; font-size: 12px; user-select: none; }
+  .site-item:hover { border-color: var(--accent); }
+  .site-item.sel { border-color: var(--accent); border-width: 1.5px; background: var(--accent-light); }
+  .site-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+  .prio-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .prio-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; transition: all 0.2s; user-select: none; cursor: pointer; }
+  .prio-item:hover { border-color: var(--accent); }
+  .prio-item.sel { border-color: var(--accent); background: var(--accent-light); }
+  .prio-num { width: 24px; height: 24px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; transition: all 0.2s; }
+  .prio-num.active { background: var(--accent); color: #fff; }
+  .prio-label { font-size: 13px; }
+  .prio-hint { font-size: 11px; color: var(--text-light); text-align: center; margin-top: 4px; }
+  .env-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .env-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 14px; text-align: center; cursor: pointer; transition: all 0.2s; user-select: none; }
+  .env-item:hover { border-color: var(--accent); }
+  .env-item.sel { border-color: var(--accent); border-width: 1.5px; background: var(--accent-light); }
+  .env-label { font-size: 13px; font-weight: 600; display: block; }
+  .nav { display: flex; justify-content: space-between; margin-top: 24px; gap: 12px; }
+  .btn { padding: 12px 0; border-radius: 12px; border: 1px solid var(--border); background: var(--card); font-size: 13px; font-weight: 600; cursor: pointer; flex: 1; text-align: center; transition: all 0.2s; color: var(--text); font-family: var(--font-body); }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn.wide { flex: 2; }
+
+  /* ---- Loading ---- */
+  .loading { display: none; text-align: center; padding: 60px 20px; }
+  .loading.active { display: block; }
+  .loading-spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: var(--text-mid); }
+  .loading-steps { font-size: 12px; color: var(--text-light); margin-top: 8px; }
+
+  /* ---- Report ---- */
+  .report { max-width: 780px; margin: 0 auto; display: none; }
+  .report.active { display: block; animation: fadeIn 0.5s ease; }
+  .report-header { margin-bottom: 48px; position: relative; }
+  .report-header::after { content: ''; display: block; width: 60px; height: 3px; background: var(--accent); margin-top: 20px; }
+  .report-number { font-size: 12px; color: var(--text-light); letter-spacing: 3px; margin-bottom: 10px; }
+  .report-title { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1.25; }
+  .report-date { font-size: 13px; color: var(--text-light); margin-top: 10px; }
+  .scenario-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 40px; }
+  .scenario-tag { background: var(--accent-light); color: var(--tag-text); border: 0.5px solid rgba(29,158,117,0.2); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .section { margin-bottom: 48px; }
+  .section-number { font-family: var(--font-display); font-size: 44px; color: var(--accent); opacity: 0.2; line-height: 1; margin-bottom: 4px; }
+  .section-title { font-family: var(--font-display); font-size: 21px; font-weight: 700; margin-bottom: 4px; }
+  .section-subtitle { font-size: 13px; color: var(--text-light); margin-bottom: 24px; }
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .overview-card { background: var(--card); border: 0.5px solid var(--border); border-radius: 12px; padding: 18px; }
+  .overview-label { font-size: 11px; color: var(--text-light); letter-spacing: 1px; margin-bottom: 2px; }
+  .overview-value { font-size: 14px; font-weight: 600; }
+  .need-block { background: var(--card); border: 0.5px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 24px; }
+  .need-head { padding: 22px 26px 0; }
+  .need-num { font-family: var(--font-display); font-size: 13px; color: var(--accent); letter-spacing: 1px; margin-bottom: 6px; }
+  .need-name { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  .need-trigger { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .need-trigger-tag { font-size: 11px; color: var(--amber); background: var(--amber-light); padding: 2px 10px; border-radius: 4px; }
+  .need-diag { padding: 0 26px 4px; }
+  .need-diag p { font-size: 13px; color: var(--text-mid); line-height: 1.8; margin-bottom: 10px; }
+  .need-metrics { display: flex; gap: 18px; flex-wrap: wrap; padding: 14px 26px; background: var(--accent-light); margin: 0 26px; border-radius: 10px; }
+  .metric-label { font-size: 11px; color: var(--accent-dark); }
+  .metric-value { font-size: 17px; font-weight: 700; color: var(--accent-dark); font-family: var(--font-display); }
+  .solutions { padding: 20px 26px 26px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .sol-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 18px 14px; position: relative; }
+  .sol-card.recommended { border-color: var(--accent); border-width: 1.5px; background: var(--accent-light); box-shadow: 0 0 0 4px rgba(29,158,117,0.06); }
+  .sol-badge { position: absolute; top: -9px; right: 14px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 10px; }
+  .sol-tier { font-size: 11px; color: var(--text-light); letter-spacing: 1px; margin-bottom: 4px; }
+  .sol-name { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  .sol-specs { font-size: 12px; color: var(--text-mid); list-style: none; margin-bottom: 10px; }
+  .sol-specs li { margin-bottom: 4px; display: flex; gap: 6px; align-items: baseline; }
+  .sol-specs li::before { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 6px; }
+  .sol-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sol-badge-spec { font-size: 10px; padding: 2px 7px; border-radius: 4px; background: var(--card); color: var(--text-mid); border: 0.5px solid var(--border); }
+  .final-rec { background: var(--card); border: 0.5px solid var(--border); border-radius: 16px; padding: 28px; }
+  .final-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin-bottom: 18px; }
+  .final-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .final-item-label { font-size: 12px; color: var(--text-light); margin-bottom: 2px; }
+  .final-item-value { font-size: 14px; font-weight: 600; }
+  .price-estimate { background: var(--accent-light); border-radius: 12px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; }
+  .price-label { font-size: 13px; color: var(--accent-dark); }
+  .price-value { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--accent-dark); }
+  .price-note { font-size: 11px; color: var(--text-light); margin-top: 6px; }
+  .next-steps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .next-step { background: var(--card); border: 0.5px solid var(--border); border-radius: 12px; padding: 20px 16px; text-align: center; }
+  .next-step-icon { font-size: 26px; margin-bottom: 10px; }
+  .next-step-text { font-size: 12px; font-weight: 500; }
+  .report-footer { margin-top: 56px; padding-top: 24px; border-top: 0.5px solid var(--border); }
+  .report-footer p { font-size: 12px; color: var(--text-light); line-height: 1.8; }
+  .report-back { text-align: center; margin-top: 32px; }
+  .report-back .btn { max-width: 200px; margin: 0 auto; }
+
+  /* ---- Phase: Confirm Chat ---- */
+  .confirm { max-width: 560px; margin: 0 auto; display: none; }
+  .confirm.active { display: block; animation: fadeIn 0.4s ease; }
+  .confirm-header { text-align: center; margin-bottom: 24px; }
+  .confirm-header-icon { font-size: 40px; margin-bottom: 8px; }
+  .confirm-header-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .confirm-header-sub { font-size: 13px; color: var(--text-light); margin-top: 4px; }
+  .chat-bubble { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px; margin-bottom: 16px; position: relative; }
+  .chat-bubble::before { content: ''; position: absolute; left: 24px; bottom: -8px; width: 16px; height: 16px; background: var(--card); border: 1px solid var(--border); border-top: none; border-left: none; transform: rotate(45deg); }
+  .chat-agent { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .chat-agent-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .chat-agent-name { font-size: 12px; color: var(--accent-dark); font-weight: 600; margin-bottom: 2px; }
+  .chat-agent-text { font-size: 13px; color: var(--text); line-height: 1.8; }
+  .chat-summary-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .chat-summary-section { margin-bottom: 10px; }
+  .chat-summary-section-title { font-size: 11px; color: var(--text-light); letter-spacing: 1px; margin-bottom: 4px; }
+  .chat-editable-area { margin-top: 16px; padding-top: 16px; border-top: 0.5px solid var(--border); }
+  .chat-editable-label { font-size: 12px; color: var(--text-light); margin-bottom: 8px; }
+  .chat-textarea { width: 100%; min-height: 80px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; font-family: var(--font-body); line-height: 1.6; resize: vertical; outline: none; transition: border-color 0.2s; background: var(--bg); color: var(--text); }
+  .chat-textarea:focus { border-color: var(--accent); }
+  .confirm-actions { display: flex; gap: 10px; margin-top: 24px; }
+  .confirm-actions .btn { flex: 1; }
+  .confirm-actions .btn.back-btn { flex: 0; min-width: 100px; background: transparent; }
+
+  /* ---- Phase: Window Design ---- */
+  .design-phase { max-width: 680px; margin: 0 auto; display: none; }
+  .design-phase.active { display: block; animation: fadeIn 0.4s ease; }
+  .design-input-section { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 20px; }
+  .design-section-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .design-section-sub { font-size: 12px; color: var(--text-light); margin-bottom: 18px; }
+  .dimension-inputs { display: flex; gap: 12px; margin-bottom: 16px; }
+  .dim-field { flex: 1; }
+  .dim-field label { display: block; font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+  .dim-field input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; font-family: var(--font-body); text-align: center; background: var(--bg); color: var(--text); outline: none; transition: border-color 0.2s; }
+  .dim-field input:focus { border-color: var(--accent); }
+  .dim-field .dim-unit { font-size: 11px; color: var(--text-light); text-align: center; margin-top: 2px; }
+  .dim-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .dim-tab { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; text-align: center; font-size: 12px; cursor: pointer; background: var(--card); transition: all 0.15s; }
+  .dim-tab:hover { border-color: var(--accent); }
+  .dim-tab.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent-dark); font-weight: 600; }
+  .dim-input-mode { display: none; }
+  .dim-input-mode.active { display: block; }
+  .photo-upload-area { border: 2px dashed var(--border); border-radius: 14px; padding: 32px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .photo-upload-area:hover { border-color: var(--accent); background: var(--accent-light); }
+  .photo-upload-icon { font-size: 36px; margin-bottom: 8px; }
+  .photo-upload-text { font-size: 13px; color: var(--text-mid); }
+  .photo-upload-hint { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+  .size-checks { padding: 12px 16px; border-radius: 10px; background: var(--accent-light); font-size: 12px; margin-bottom: 16px; }
+  .size-check-item { margin-bottom: 4px; }
+  .size-check-ok { color: var(--accent-dark); }
+  .size-check-warn { color: var(--amber); }
+
+  /* Design results */
+  .design-results { display: none; }
+  .design-results.active { display: block; }
+  .design-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; position: relative; }
+  .design-card.recommended { border-color: var(--accent); border-width: 1.5px; background: var(--accent-light); box-shadow: 0 0 0 4px rgba(29,158,117,0.06); }
+  .design-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .design-card-name { font-size: 15px; font-weight: 700; }
+  .design-card-badge { background: var(--accent); color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 600; }
+  .design-card-badge.alt { background: var(--amber); }
+  .design-canvas-wrap { text-align: center; margin: 12px 0; }
+  .design-canvas-wrap canvas { max-width: 100%; height: auto; }
+  .design-specs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .design-spec { font-size: 11px; padding: 4px 10px; border-radius: 4px; background: var(--bg); color: var(--text-mid); border: 0.5px solid var(--border); }
+  .design-match { font-size: 12px; color: var(--accent-dark); margin-top: 10px; line-height: 1.6; }
+  .design-match-icon { display: inline-block; margin-right: 4px; }
+  .design-switch { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0; }
+  .design-switch .btn { max-width: 120px; font-size: 12px; padding: 8px 0; }
+  .design-switch .page-num { font-size: 12px; color: var(--text-light); }
+  .design-nav-bottom { display: flex; gap: 10px; margin-top: 20px; }
+  .design-nav-bottom .btn { flex: 1; }
+  .design-action-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .design-action-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 16px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .design-action-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .design-action-card.primary-action { border-color: var(--accent); background: var(--accent-light); }
+  .design-action-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+  .design-action-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .design-action-sub { font-size: 11px; color: var(--text-light); }
+
+  /* ---- Pricing Display ---- */
+  .pricing-section { margin-top: 14px; padding-top: 14px; border-top: 0.5px solid var(--border); }
+  .pricing-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+  .pricing-body { background: #FAFAF8; border-radius: 10px; padding: 12px 14px; }
+  .pricing-row { display: flex; align-items: center; padding: 7px 0; border-bottom: 0.5px solid #eee; }
+  .pricing-row:last-child { border-bottom: none; }
+  .pricing-item { flex: 0 0 90px; font-size: 12px; color: var(--text-mid); }
+  .pricing-formula { flex: 1; font-size: 11px; color: var(--text-light); }
+  .pricing-value { flex: 0 0 70px; text-align: right; font-size: 13px; font-weight: 600; color: var(--text); font-family: var(--font-body); }
+  .pricing-total-row { background: var(--accent-light); border-radius: 8px; padding: 10px 10px; margin: 4px -6px 0; border-bottom: none; }
+  .pricing-total-row .pricing-value { color: var(--accent-dark); font-size: 18px; font-weight: 700; }
+  .pricing-total { flex: 0 0 70px; text-align: right; font-size: 18px; font-weight: 700; color: var(--accent-dark); }
+  .pricing-config-hint { font-size: 10px; color: #bbb; margin-top: 8px; line-height: 1.5; }
+
+  @media (max-width: 640px) {
+    .overview-grid { grid-template-columns: 1fr 1fr; }
+    .solutions { grid-template-columns: 1fr; }
+    .sol-card.recommended { order: -1; }
+    .final-grid { grid-template-columns: 1fr; }
+    .next-steps { grid-template-columns: 1fr; }
+    .welcome-features { grid-template-columns: 1fr; }
+    .need-metrics { flex-direction: column; gap: 6px; }
+    .dimension-inputs { flex-direction: column; }
+    .design-action-cards { grid-template-columns: 1fr; }
+    .dim-tabs { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+  var el = document.getElementById('app');
+  var state = 'welcome'; // welcome | form | loading | report
+  var selections = {};
+  var prioOrder = [];
+  var current = 0;
+
+  var houseLabels = ['别墅/独栋','平层/公寓','自建房'];
+  var demandLabels = ['旧窗换新','封阳台','新建住宅'];
+  var siteLabels = ['客厅','卧室','阳台','厨房','卫生间','阳光房'];
+  var siteIcons = ['🛋️','🛏️','🌿','🍳','🚿','🏗️'];
+  var prioLabels = ['隔音降噪','保温节能','安全防护','通风换气','采光视野','价格实惠'];
+  var envLabels = ['临街/主干道','高铁/机场','沿海台风区','北方寒冷区','南方梅雨区'];
+  var envIcons = ['🌆','🚄','🌊','❄️','🌧️'];
+  var budgetLabels = ['经济（800元/m²以内）','性能（800-1200元/m²）','性能+颜值（1200元/m²以上）'];
+
+  var formSteps = [
+    { q: '您的住宅是什么类型？', hint: '选基础类型，便于推荐窗型组合', cards: [
+      { icon: '🏠', label: '别墅/独栋', desc: '需大面积定制' },
+      { icon: '🏢', label: '平层/公寓', desc: '标准尺寸为主' },
+      { icon: '🏘️', label: '自建房', desc: '洞口差异较大' }
+    ]},
+    { q: '您的门窗需求是什么？', hint: '选一个最符合您当前情况的选项', cards: [
+      { icon: '🪟', label: '旧窗换新', desc: '替换已有窗户' },
+      { icon: '🏡', label: '封阳台', desc: '阳台封闭改造' },
+      { icon: '🏗️', label: '新建住宅', desc: '新房安装门窗' }
+    ]},
+    { q: '门窗装在哪些位置？（可多选）', hint: '不同位置需求重点不同', sites: true },
+    { q: '请选择您关注的门窗性能', hint: '点击选择，按先后顺序自动排列优先级', priorities: true },
+    { q: '房子所在的环境？（可多选）', hint: '帮助评估性能需求等级', envs: true },
+    { q: '您的预算范围？', hint: '按每平方米门窗面积（含安装）估算', cards: [
+      { icon: '💰', label: '经济', desc: '800元/m²以内' },
+      { icon: '⚡', label: '性能', desc: '800-1200元/m²' },
+      { icon: '💎', label: '性能+颜值', desc: '1200元/m²以上' }
+    ]}
+  ];
+
+  // ============ KNOWLEDGE BASE ============
+  var KB = {
+    diagnosisRules: [
+      { need: '隔音降噪', trigger: function(s){ return s.priorityIdx(0)<=2 || s.hasEnv(0) || s.hasEnv(1); }, level: function(s){ return (s.hasEnv(0)||s.hasEnv(1))?'high':(s.priorityIdx(0)<=2?'high':'medium'); } },
+      { need: '保温节能', trigger: function(s){ return s.priorityIdx(1)<=2 || s.hasEnv(3); }, level: function(s){ return s.hasEnv(3)?'high':(s.priorityIdx(1)<=2?'high':'medium'); } },
+      { need: '安全防护', trigger: function(s){ return s.priorityIdx(2)<=3 || s.hasEnv(2); }, level: function(s){ return s.hasEnv(2)?'high':(s.priorityIdx(2)<=2?'high':(s.priorityIdx(2)===3?'medium':'low')); } },
+      { need: '通风换气', trigger: function(s){ return s.priorityIdx(3)<=3; }, level: function(s){ var r=s.priorityIdx(3); return r<=2?'high':(r<=3?'medium':'low'); } },
+      { need: '采光视野', trigger: function(s){ return s.priorityIdx(4)<=3; }, level: function(s){ var r=s.priorityIdx(4); return r<=2?'high':(r<=3?'medium':'low'); } },
+      { need: '价格实惠', trigger: function(s){ return s.priorityIdx(5)>=5 || s.budget===0; }, level: function(s){ return s.budget===0?'high':(s.priorityIdx(5)>=5?'medium':'low'); } }
+    ],
+    perfData: {
+      '隔音降噪': {
+        diag: {
+          high: { text: '您的住宅邻近交通主干道或高噪声源，环境噪声预计 <strong>65-80dB</strong>。普通单层玻璃仅可降噪 20-25dB，室内仍残留 40-55dB 噪音，长期处于此环境下会严重影响睡眠质量和日常生活舒适度。根据国家标准《民用建筑隔声设计规范 GB50118》，卧室夜间噪声不应超过 <strong>30dB(A)</strong>。要达标，您需要有效隔音量 <strong>≥38dB</strong>。', metrics: [{l:'环境噪音',v:'65-80 dB'},{l:'目标室内',v:'≤30 dB'},{l:'需隔音量',v:'≥38 dB'}] },
+          medium: { text: '您的住宅位于一般居住区，环境噪声约 50-60dB。普通窗户隔音约 22-28dB，室内仍有 28-35dB。虽未超标，但若要保证夜间安静睡眠，建议隔音提升至 <strong>32-35dB</strong>。', metrics: [{l:'环境噪音',v:'50-60 dB'},{l:'目标室内',v:'≤30 dB'},{l:'需隔音量',v:'≥32 dB'}] },
+          low: { text: '您所在社区相对安静，普通中空玻璃即可满足基本的隔音需求。', metrics: [{l:'需隔音量',v:'≥25 dB'}] }
+        },
+        sols: [
+          [
+            { tier:'基础方案', name:'双层中空玻璃', specs:['规格 5+12A+5','隔音 28-32dB','断桥铝70系列'], badges:['标准中空'] },
+            { tier:'进阶方案', name:'三玻两腔中空', specs:['规格 5+12A+5+12A+5','隔音 35-38dB','断桥铝80系列'], badges:['三玻两腔','多腔体结构'] },
+            { tier:'隔音顶配', name:'夹胶中空玻璃', specs:['规格 5+0.76PVB+5+12A+5','隔音 ≥40dB','多腔体PA66断桥铝'], badges:['PVB阻尼夹胶','EPDM三道密封','隔音天花板'], rec:true, recText:'推荐' }
+          ],
+          [
+            { tier:'基础方案', name:'双层中空玻璃', specs:['规格 5+12A+5','隔音 28-32dB','非断桥铝'], badges:['标准中空'] },
+            { tier:'进阶方案', name:'双层中空+密封升级', specs:['规格 5+18A+5','隔音 30-35dB','断桥铝+双道密封'], badges:['加宽中空'], rec:true, recText:'推荐' },
+            { tier:'进阶', name:'三玻两腔中空', specs:['规格 5+12A+5+12A+5','隔音 35-38dB','断桥铝80系列'], badges:['三玻两腔'] }
+          ],
+          [
+            { tier:'基础方案', name:'普通中空玻璃', specs:['规格 5+9A+5','隔音 25-28dB','非断桥铝'], badges:['基础满足'], rec:true, recText:'够用' }
+          ]
+        ]
+      },
+      '保温节能': {
+        diag: {
+          high: { text: '您的住宅处于寒冷区/顶层/西晒面，冬季热量流失严重或夏季辐射热过高。普通非断桥铝合金窗传热系数 K 值约 5.0-6.0 W/(m²·K)，远超国家节能标准 ≤2.5 的要求。采暖和制冷能耗将高出节能窗 30-50%。您需要 <strong>K 值 ≤2.0 W/(m²·K)</strong> 的高效节能窗方案。', metrics: [{l:'标准K值',v:'≤2.5'},{l:'推荐K值',v:'≤2.0'},{l:'年节能',v:'30-50%'}] },
+          medium: { text: '您所在区域四季分明，建议选择断桥铝配置，K 值控制在 <strong>2.5 以内</strong>，即可显著降低采暖制冷费用。', metrics: [{l:'推荐K值',v:'≤2.5'},{l:'年节能',v:'20-30%'}] },
+          low: { text: '气候温和，普通断桥即可满足基本保温。', metrics: [{l:'推荐配置',v:'标准断桥'}] }
+        },
+        sols: [
+          [
+            { tier:'基础', name:'断桥铝+中空', specs:['K值 2.5-3.0','70系列','PA66隔热条'], badges:['基础断桥'] },
+            { tier:'进阶', name:'多腔断桥+Low-E', specs:['K值 2.0-2.5','80系列','单银Low-E+暖边条'], rec:true, recText:'推荐' },
+            { tier:'顶配', name:'超低能耗方案', specs:['K值 ≤1.8','90-108系列','三银Low-E+TPS暖边'], badges:['极低能耗'] }
+          ],
+          [
+            { tier:'基础', name:'断桥铝+中空', specs:['K值 2.5-3.0','70系列','PA66隔热条'], rec:true, recText:'推荐' },
+            { tier:'进阶', name:'多腔断桥+Low-E', specs:['K值 2.0-2.5','80系列','Low-E+暖边条'], badges:['更优节能'] }
+          ],
+          [
+            { tier:'基础', name:'断桥铝+中空', specs:['K值 2.5-3.0','70系列'], rec:true, recText:'够用' }
+          ]
+        ]
+      },
+      '安全防护': {
+        diag: {
+          high: { text: '您的住宅位于低楼层或处于沿海台风区，需要重视防盗、防坠落、防冲击等安全措施。普通玻璃破碎后产生大块尖锐碎片，存在安全隐患。建议全屋钢化玻璃+加固五金，满足 <strong>GB15763 安全玻璃强制标准</strong>。', metrics: [{l:'安全标准',v:'GB15763'},{l:'锁点',v:'≥4点/扇'},{l:'玻璃',v:'钢化必选'}] },
+          medium: { text: '建议配置钢化玻璃和基础安全五金，满足日常防护需求。', metrics: [{l:'推荐',v:'钢化+多点锁'}] },
+          low: { text: '基础安全配置即可。', metrics: [{l:'推荐',v:'钢化玻璃标配'}] }
+        },
+        sols: [
+          [
+            { tier:'基础', name:'钢化玻璃+基础锁', specs:['5mm全钢化','国产单点锁'], badges:['标配安全'] },
+            { tier:'进阶', name:'钢化+金刚网+多点锁', specs:['5mm钢化+金刚网','国产多点锁4点','儿童锁'], badges:['金刚网防盗','防蚊'], rec:true, recText:'推荐' },
+            { tier:'顶配', name:'夹胶钢化+进口五金', specs:['5+0.76PVB+5夹胶钢化','进口多点锁6点','防坠落绳'], badges:['天花板安全'] }
+          ],
+          [
+            { tier:'基础', name:'钢化+多点锁', specs:['5mm钢化','国产多点锁'], rec:true, recText:'推荐' },
+            { tier:'进阶', name:'钢化+金刚网+多点锁', specs:['5mm钢化+金刚网','多点锁+儿童锁'], badges:['金刚网'] }
+          ]
+        ]
+      },
+      '通风换气': {
+        diag: {
+          high: { text: '您对室内通风有较高要求，建议有效通风面积 ≥0.6m²/扇，推荐上悬窗或内开内倒窗配合大面积开启扇。', metrics: [{l:'通风面积',v:'≥0.6m²/扇'}] },
+          medium: { text: '建议适当增加开启扇数量，保证日常空气流通。有效通风面积≥0.3m²/扇即可。', metrics: [{l:'通风面积',v:'≥0.3m²/扇'}] },
+          low: { text: '固定窗为主，少量开启扇满足基本通风即可。', metrics: [] }
+        },
+        sols: [
+          [
+            { tier:'基础', name:'平开窗', specs:['标准平开','开启面积大','密封性好'] },
+            { tier:'推荐', name:'内开内倒窗', specs:['内倒微通风','内开大换气','雨天可常开'], rec:true, recText:'推荐' }
+          ],
+          [
+            { tier:'基础', name:'平开窗', specs:['标准平开','开启面积大'], rec:true, recText:'推荐' }
+          ]
+        ]
+      },
+      '采光视野': {
+        diag: {
+          high: { text: '您对采光和观景有较高期望，建议采用大固定扇+极窄边框设计，透光率≥85%。减少窗框视觉占比，最大化通透感。', metrics: [{l:'透光率',v:'≥85%'},{l:'框占比',v:'≤15%'}] },
+          medium: { text: '建议采用大固定扇设计，保证采光通透。', metrics: [{l:'透光率',v:'≥75%'}] },
+          low: { text: '常规窗型即可满足采光需求。', metrics: [] }
+        },
+        sols: [
+          [
+            { tier:'基础', name:'标准中空窗', specs:['双层中空','标准窗框'], badges:['日常满足'] },
+            { tier:'进阶', name:'大固定扇+高透玻璃', specs:['大固定扇','超白浮法玻璃'], rec:true, recText:'推荐' },
+            { tier:'顶配', name:'极窄边框+超白', specs:['边框≤25mm','超白Low-E','转角窗/落地窗'], badges:['极致视野'] }
+          ],
+          [
+            { tier:'基础', name:'大固定扇设计', specs:['固定扇为主','标准中空'], rec:true, recText:'推荐' }
+          ]
+        ]
+      },
+      '价格实惠': {
+        diag: {
+          high: { text: '根据您的预算偏好，我们优先推荐经济型方案，在保证基本安全和性能的前提下控制成本。', metrics: [{l:'预算',v:'≤800元/m²'}] },
+          medium: { text: '兼顾性能和价格，推荐中端性价比方案。', metrics: [{l:'预算',v:'800-1200元/m²'}] },
+          low: { text: '性能优先，价格不受限，推荐高端配置。', metrics: [{l:'预算',v:'≥1200元/m²'}] }
+        },
+        sols: [
+          [
+            { tier:'经济', name:'非断桥铝+中空', specs:['60系列','5+12A+5','国产单点锁'], badges:['基础够用'], rec:true, recText:'推荐' }
+          ],
+          [
+            { tier:'性价比', name:'断桥铝+中空', specs:['80系列','5+18A+5+Low-E','国产多点锁4点'], rec:true, recText:'推荐' }
+          ],
+          [
+            { tier:'高端', name:'断桥铝+夹胶中空', specs:['90-108系列','夹胶中空+Low-E','进口多点锁6点'], rec:true, recText:'推荐' }
+          ]
+        ]
+      }
+    }
+  };
+
+  // ============ DIAGNOSIS & REPORT ENGINE ============
+  function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function buildSelectionContext() {
+    return {
+      houseType: selections[0],
+      demandType: selections[1],
+      sites: selections[2] || [],
+      priority: prioOrder.map(function(p){ return p.label; }),
+      env: selections[4] || [],
+      budget: selections[5],
+      priorityIdx: function(labelIdx){ var lbl=prioLabels[labelIdx]; for(var i=0;i<prioOrder.length;i++){ if(prioOrder[i].label===lbl) return i+1; } return 99; },
+      hasEnv: function(idx){ return (selections[4]||[]).indexOf(idx)>-1; }
+    };
+  }
+
+  function diagnoseNeeds(ctx) {
+    var needs = [];
+    KB.diagnosisRules.forEach(function(rule){
+      if (rule.trigger(ctx)) {
+        needs.push({ need: rule.need, level: rule.level(ctx), sortOrder: ctx.priorityIdx(KB.diagnosisRules.indexOf(rule)) });
+      }
+    });
+    needs.sort(function(a,b){ return a.sortOrder - b.sortOrder; });
+    return needs.slice(0,5);
+  }
+
+  function levelIdx(level){
+    if (level==='high') return 0;
+    if (level==='medium') return 1;
+    return 1;
+  }
+
+  function generateReportHTML(ctx, needs) {
+    var today = new Date().toLocaleDateString('zh-CN');
+    var h = '';
+
+    // Report header
+    h += '<div class="report active" id="reportArea">';
+    h += '<div class="report-header">';
+    h += '<div class="report-number">DOOR &amp; WINDOW ANALYSIS REPORT</div>';
+    h += '<div class="report-title">您的专属门窗需求分析报告</div>';
+    h += '<div class="report-date">基于您的需求选择，AI顾问即时生成 · ' + today + '</div>';
+    h += '</div>';
+
+    // Scenario bar
+    h += '<div class="scenario-bar">';
+    if (ctx.houseType!==undefined) h += '<span class="scenario-tag">🏠 ' + houseLabels[ctx.houseType] + '</span>';
+    if (ctx.demandType!==undefined) h += '<span class="scenario-tag">🪟 ' + demandLabels[ctx.demandType] + '</span>';
+    if (ctx.sites.length) ctx.sites.forEach(function(i){ h += '<span class="scenario-tag">📍 ' + siteLabels[i] + '</span>'; });
+    if (ctx.env.length) ctx.env.forEach(function(i){ h += '<span class="scenario-tag">' + envIcons[i] + ' ' + envLabels[i] + '</span>'; });
+    if (ctx.budget!==undefined) h += '<span class="scenario-tag">' + budgetLabels[ctx.budget] + '</span>';
+    h += '</div>';
+
+    // User notes (if any)
+    if (ctx.userNotes && ctx.userNotes.trim()) {
+      h += '<div style="padding:16px 20px;border-radius:12px;background:#E8F5EF;margin-bottom:28px;border-left:3px solid var(--accent);">';
+      h += '<div style="font-size:11px;color:var(--accent-dark);letter-spacing:1px;margin-bottom:4px;">📝 您的补充需求</div>';
+      h += '<div style="font-size:13px;color:var(--text);line-height:1.8;">' + escHtml(ctx.userNotes) + '</div>';
+      h += '</div>';
+    }
+
+    // Section 1: Overview
+    h += '<div class="section">';
+    h += '<div class="section-number">01</div>';
+    h += '<div class="section-title">需求概览</div>';
+    h += '<div class="section-subtitle">基于您的6步选择，AI 为您提炼出以下买窗需求画像</div>';
+    h += '<div class="overview-grid">';
+    h += '<div class="overview-card"><div class="overview-label">住宅类型</div><div class="overview-value">' + (ctx.houseType!==undefined?houseLabels[ctx.houseType]:'—') + '</div></div>';
+    h += '<div class="overview-card"><div class="overview-label">门窗需求</div><div class="overview-value">' + (ctx.demandType!==undefined?demandLabels[ctx.demandType]:'—') + '</div></div>';
+    h += '<div class="overview-card"><div class="overview-label">安装位置</div><div class="overview-value">' + (ctx.sites.length?ctx.sites.map(function(i){return siteLabels[i];}).join(' · '):'—') + '</div></div>';
+    h += '<div class="overview-card"><div class="overview-label">性能排序</div><div class="overview-value">' + ctx.priority.map(function(p,i){return p;}).join(' &gt; ') + '</div></div>';
+    h += '<div class="overview-card"><div class="overview-label">所在环境</div><div class="overview-value">' + (ctx.env.length?ctx.env.map(function(i){return envLabels[i];}).join(' · '):'—') + '</div></div>';
+    h += '<div class="overview-card"><div class="overview-label">预算范围</div><div class="overview-value">' + (ctx.budget!==undefined?budgetLabels[ctx.budget]:'—') + '</div></div>';
+    h += '</div>';
+    h += '</div>';
+
+    // Section 2: Core Needs
+    h += '<div class="section">';
+    h += '<div class="section-number">02</div>';
+    h += '<div class="section-title">核心需求诊断</div>';
+    h += '<div class="section-subtitle">通过您的标签交叉分析，我们识别出 <strong>' + needs.length + '个</strong>核心需求点，逐项为您分析问题并提供分层产品解决方案</div>';
+
+    needs.forEach(function(n, ni){
+      var data = KB.perfData[n.need];
+      if (!data) return;
+      var lvl = levelIdx(n.level);
+      var diag = data.diag[n.level] || data.diag.medium;
+      var solGroup = data.sols;
+      var sols = solGroup[Math.min(lvl, solGroup.length-1)] || solGroup[0];
+
+      h += '<div class="need-block">';
+      h += '<div class="need-head">';
+      h += '<div class="need-num">CORE NEED #' + (ni+1) + '</div>';
+      h += '<div class="need-name">' + n.need + '</div>';
+      h += '<div class="need-trigger">';
+      var pidx = ctx.priorityIdx(KB.diagnosisRules.findIndex(function(r){return r.need===n.need;}));
+      h += '<span class="need-trigger-tag">优先级排名 #' + pidx + '</span>';
+      if (n.need==='隔音降噪' && (ctx.hasEnv(0)||ctx.hasEnv(1))) h += '<span class="need-trigger-tag">环境触发</span>';
+      if (n.need==='保温节能' && ctx.hasEnv(3)) h += '<span class="need-trigger-tag">环境触发</span>';
+      if (n.need==='安全防护' && ctx.hasEnv(2)) h += '<span class="need-trigger-tag">环境触发</span>';
+      h += '</div>';
+      h += '</div>';
+      h += '<div class="need-diag"><p>' + diag.text + '</p></div>';
+
+      if (diag.metrics && diag.metrics.length) {
+        h += '<div class="need-metrics">';
+        diag.metrics.forEach(function(m){
+          h += '<div><div class="metric-label">' + m.l + '</div><div class="metric-value">' + m.v + '</div></div>';
+        });
+        var levelColor = n.level==='high'?'#D85A30':(n.level==='medium'?'#BA7517':'#1D9E75');
+        var levelText = n.level==='high'?'高':(n.level==='medium'?'中':'低');
+        h += '<div><div class="metric-label">需求等级</div><div class="metric-value" style="color:' + levelColor + '">' + levelText + '</div></div>';
+        h += '</div>';
+      }
+
+      if (sols && sols.length) {
+        h += '<div class="solutions">';
+        sols.forEach(function(sol){
+          var recClass = sol.rec ? ' recommended' : '';
+          h += '<div class="sol-card' + recClass + '">';
+          if (sol.recText) h += '<div class="sol-badge">' + sol.recText + '</div>';
+          h += '<div class="sol-tier">' + (sol.tier||'') + '</div>';
+          h += '<div class="sol-name">' + sol.name + '</div>';
+          if (sol.specs && sol.specs.length) {
+            h += '<ul class="sol-specs">';
+            sol.specs.forEach(function(spec){ h += '<li>' + spec + '</li>'; });
+            h += '</ul>';
+          }
+          if (sol.badges && sol.badges.length) {
+            h += '<div class="sol-badges">';
+            sol.badges.forEach(function(b){ h += '<span class="sol-badge-spec">' + b + '</span>'; });
+            h += '</div>';
+          }
+          h += '</div>';
+        });
+        h += '</div>';
+      }
+
+      h += '</div>';
+    });
+    h += '</div>';
+
+    // Section 3: Next steps
+    h += '<div class="section">';
+    h += '<div class="section-number">03</div>';
+    h += '<div class="section-title">下一步行动</div>';
+    h += '<div class="section-subtitle">选择您想要的下一步服务</div>';
+    h += '<div class="design-action-cards">';
+    h += '<div class="design-action-card primary-action" onclick="startDesignPhase()">';
+    h += '<span class="design-action-icon">📐</span>';
+    h += '<div class="design-action-title">立即获得门窗方案</div>';
+    h += '<div class="design-action-sub">输入洞口尺寸，AI 推荐分格设计</div>';
+    h += '</div>';
+    h += '<div class="design-action-card" onclick="alert(\'预约测量功能即将上线\')">';
+    h += '<span class="design-action-icon">📋</span>';
+    h += '<div class="design-action-title">立即预约上门测量</div>';
+    h += '<div class="design-action-sub">免费量尺，精确尺寸</div>';
+    h += '</div>';
+    h += '</div></div>';
+
+    // Footer
+    h += '<div class="report-footer"><p>本报告基于您提供的需求信息由 AI 顾问生成。最终产品方案与价格以量尺确认后的正式报价单为准。</p></div>';
+
+    // Back button
+    h += '<div class="report-back"><button class="btn" onclick="goBackToStart()">← 重新填写需求</button></div>';
+    h += '</div>';
+
+    return h;
+  }
+
+  // ============ FORM RENDER ============
+  function togglePrio(label) {
+    var idx = prioOrder.findIndex(function(p){return p.label===label;});
+    if (idx >= 0) {
+      prioOrder.splice(idx, 1);
+      prioOrder.forEach(function(p, i){ p.rank = i + 1; });
+    } else {
+      prioOrder.push({ label: label, rank: prioOrder.length + 1 });
+    }
+    renderForm();
+  }
+  window.togglePrio = togglePrio;
+
+  function toggleEnv(idx) {
+    if (!selections[4]) selections[4] = [];
+    var arr = selections[4], pos = arr.indexOf(idx);
+    if (pos > -1) arr.splice(pos,1); else arr.push(idx);
+    renderForm();
+  }
+
+  function toggleSite(idx) {
+    if (!selections[2]) selections[2] = [];
+    var arr = selections[2], pos = arr.indexOf(idx);
+    if (pos > -1) arr.splice(pos,1); else arr.push(idx);
+    renderForm();
+  }
+
+  function selectCard(idx) {
+    selections[current] = idx;
+    renderForm();
+  }
+
+  function validate() {
+    var step = formSteps[current];
+    if (step.cards && selections[current]===undefined) return false;
+    if (step.sites && (!selections[2]||selections[2].length===0)) return false;
+    if (step.priorities && prioOrder.length===0) return false;
+    if (step.envs && (!selections[4]||selections[4].length===0)) return false;
+    return true;
+  }
+
+  function renderForm() {
+
+    var h = '';
+    h += '<div class="page">';
+    h += '<div class="form-header" style="display:block">';
+    h += '<div class="form-header-label">DOOR &amp; WINDOW AGENT</div>';
+    h += '<div class="form-header-title">门窗需求收集</div>';
+    h += '</div>';
+
+    // Progress
+    h += '<div class="progress">';
+    for (var i=0;i<6;i++) {
+      h += '<div class="progress-dot' + (i<current?' done':'') + (i===current?' active':'') + '"></div>';
+    }
+    h += '</div>';
+
+    var step = formSteps[current];
+    h += '<div class="step active">';
+    h += '<div class="step-q">' + step.q + '</div>';
+    h += '<div class="step-hint">' + step.hint + '</div>';
+
+    if (step.cards) {
+      var cls = step.cards.length<=3?'card-row3':'card-grid';
+      h += '<div class="' + cls + '">';
+      step.cards.forEach(function(c,i){
+        var sel = selections[current]===i?' sel':'';
+        h += '<div class="card' + sel + '" onclick="selectCard('+i+')">';
+        h += '<span class="card-icon">'+c.icon+'</span><span class="card-label">'+c.label+'</span><span class="card-desc">'+c.desc+'</span></div>';
+      });
+      h += '</div>';
+    }
+
+    if (step.sites) {
+      h += '<div class="site-grid">';
+      var ss = selections[2]||[];
+      siteLabels.forEach(function(s,i){
+        var sel = ss.indexOf(i)>-1?' sel':'';
+        h += '<div class="site-item' + sel + '" onclick="toggleSite('+i+')"><span class="site-icon">'+siteIcons[i]+'</span><span>'+s+'</span></div>';
+      });
+      h += '</div>';
+    }
+
+    if (step.priorities) {
+      h += '<div class="prio-list">';
+      prioLabels.forEach(function(label){
+        var idx = prioOrder.findIndex(function(p){return p.label===label;});
+        var isSelected = idx >= 0;
+        var rank = idx >= 0 ? (idx + 1) : '';
+        h += '<div class="prio-item' + (isSelected?' sel':'') + '" onclick="togglePrio(\'' + label + '\')">';
+        if (isSelected) h += '<div class="prio-num active">' + rank + '</div>';
+        h += '<div class="prio-label">' + label + '</div>';
+        h += '</div>';
+      });
+      h += '</div>';
+      h += '<div class="prio-hint">点击选择，先选的排最前。可再次点击取消已选项</div>';
+    }
+
+    if (step.envs) {
+      h += '<div class="env-grid">';
+      var es = selections[4]||[];
+      envLabels.forEach(function(e,i){
+        var sel = es.indexOf(i)>-1?' sel':'';
+        h += '<div class="env-item' + sel + '" onclick="toggleEnv('+i+')"><span class="env-label">'+envIcons[i]+' '+e+'</span></div>';
+      });
+      h += '</div>';
+    }
+
+    h += '</div>';
+
+    // Nav
+    h += '<div class="nav">';
+    if (current>0) h += '<button class="btn" onclick="goPrev()">上一步</button>';
+    else h += '<div></div>';
+    if (current<5) h += '<button class="btn primary" onclick="goNext()">下一步</button>';
+    else h += '<button class="btn primary wide" onclick="goConfirm()">提交需求，AI 顾问确认</button>';
+    h += '</div>';
+    h += '</div>';
+
+    el.innerHTML = h;
+  }
+
+  // ============ NAVIGATION & FLOW ============
+  window.selectCard = selectCard;
+  window.toggleSite = toggleSite;
+  window.toggleEnv = toggleEnv;
+  window.movePrioUp = togglePrio;
+
+  window.goPrev = function(){ if (current>0) current--; renderForm(); };
+  window.goNext = function(){ if (!validate()) return; if (current<5) current++; renderForm(); };
+
+  // ============ CONFIRM PHASE ============
+  var userNotes = '';
+
+  window.goConfirm = function(){
+    if (!validate()) return;
+    userNotes = '';
+    renderConfirm();
+  };
+
+  function renderConfirm() {
+    var h = '';
+    h += '<div class="confirm active" id="confirmArea">';
+
+    // Header
+    h += '<div class="confirm-header">';
+    h += '<div class="confirm-header-icon">💬</div>';
+    h += '<div class="confirm-header-title">AI 顾问确认您的需求</div>';
+    h += '<div class="confirm-header-sub">请检查以下信息是否正确，您可以补充额外需求</div>';
+    h += '</div>';
+
+    // Chat bubble
+    h += '<div class="chat-bubble">';
+    h += '<div class="chat-agent">';
+    h += '<div class="chat-agent-avatar">AI</div>';
+    h += '<div>';
+    h += '<div class="chat-agent-name">买窗 AI 顾问</div>';
+    h += '<div class="chat-agent-text">';
+    h += '您好！让我帮您梳理一下刚才的选择：<br><br>';
+    h += '您的<strong>' + (selections[0]!==undefined?houseLabels[selections[0]]:'') + '</strong>需要做<strong>' + (selections[1]!==undefined?demandLabels[selections[1]]:'') + '</strong>，';
+    h += '涉及的位置有<strong>' + (selections[2]||[]).map(function(i){return siteLabels[i];}).join('、') + '</strong>。<br><br>';
+    h += '您最看重的是性能排序，<strong>前三位</strong>是：';
+    var top3 = prioOrder.slice(0,3).map(function(p){return p.label;});
+    h += top3.join('、') + '。<br><br>';
+
+    // Environment section
+    if (selections[4] && selections[4].length) {
+      h += '您房子所在的环境包括：<strong>' + selections[4].map(function(i){return envLabels[i];}).join('、') + '</strong>。<br><br>';
+    }
+
+    // Quick note on env impact
+    var envNotes = [];
+    if (selections[4] && selections[4].length) {
+      if (selections[4].indexOf(0)>-1 || selections[4].indexOf(1)>-1) envNotes.push('隔音需求建议加码');
+      if (selections[4].indexOf(2)>-1) envNotes.push('安全防护需重点考虑');
+      if (selections[4].indexOf(3)>-1) envNotes.push('保温配置建议升级');
+    }
+    if (envNotes.length) {
+      h += '根据您的环境，我初步判断需要关注：<strong>' + envNotes.join('、') + '</strong>。<br><br>';
+    }
+
+    h += '预算范围是<strong>' + (selections[5]!==undefined?budgetLabels[selections[5]]:'') + '</strong>。';
+    h += '</div></div></div>';
+
+    // Summary tags
+    h += '<div class="chat-summary-tags">';
+    if (selections[0]!==undefined) h += '<span class="scenario-tag">🏠 ' + houseLabels[selections[0]] + '</span>';
+    if (selections[1]!==undefined) h += '<span class="scenario-tag">🪟 ' + demandLabels[selections[1]] + '</span>';
+    if (selections[2] && selections[2].length) selections[2].forEach(function(i){ h += '<span class="scenario-tag">📍 ' + siteLabels[i] + '</span>'; });
+    h += '</div>';
+    h += '<div class="chat-summary-tags">';
+    if (selections[4] && selections[4].length) selections[4].forEach(function(i){ h += '<span class="scenario-tag">' + envIcons[i] + ' ' + envLabels[i] + '</span>'; });
+    if (selections[5]!==undefined) h += '<span class="scenario-tag">' + budgetLabels[selections[5]] + '</span>';
+    h += '</div>';
+
+    // Priority summary
+    h += '<div class="chat-summary-section">';
+    h += '<div class="chat-summary-section-title">性能优先级</div>';
+    h += '<div class="chat-summary-tags">';
+    prioOrder.forEach(function(p){ h += '<span class="scenario-tag">' + p.rank + '. ' + p.label + '</span>'; });
+    h += '</div></div>';
+
+    // Editable area
+    h += '<div class="chat-editable-area">';
+    h += '<div class="chat-editable-label">✏️ 如果您还有其他需求或想补充的信息，可以写在这里：</div>';
+    h += '<textarea class="chat-textarea" id="userNotesInput" placeholder="例如：客厅需要儿童安全锁、希望窗框颜色搭配装修风格、阳台需要在台风季也能安全..." oninput="userNotes=this.value">' + (userNotes||'') + '</textarea>';
+    h += '</div>';
+    h += '</div>';
+
+    // Actions
+    h += '<div class="confirm-actions">';
+    h += '<button class="btn back-btn" onclick="goBackToForm()">← 回去修改</button>';
+    h += '<button class="btn primary" onclick="goGenerate()">✅ 确认无误，AI 生成报告</button>';
+    h += '</div>';
+
+    h += '</div>';
+    el.innerHTML = h;
+    el.style.maxWidth = '560px';
+
+    // Focus textarea
+    setTimeout(function(){
+      var ta = document.getElementById('userNotesInput');
+      if (ta) ta.focus();
+    }, 100);
+  }
+
+  // ============ GENERATE FLOW ============
+  window.goGenerate = function() {
+    // Capture notes before transitioning
+    var ta = document.getElementById('userNotesInput');
+    if (ta) userNotes = ta.value;
+    showLoading();
+    setTimeout(function(){
+      var ctx = buildSelectionContext();
+      ctx.userNotes = userNotes;
+      var needs = diagnoseNeeds(ctx);
+      var reportHtml = generateReportHTML(ctx, needs);
+      el.innerHTML = reportHtml;
+      el.style.maxWidth = '780px';
+      el.style.margin = '0 auto';
+      window.scrollTo(0,0);
+    }, 1800);
+  };
+
+  window.goBackToForm = function(){
+    current = 5; // Go back to last step
+    el.style.maxWidth = '520px';
+    renderForm();
+  };
+
+  function showLoading() {
+    el.innerHTML = '<div class="loading active"><div class="loading-spinner"></div><div class="loading-text">AI 顾问正在生成您的专属报告...</div><div class="loading-steps">需求已确认 · 诊断核心需求 · 量化问题指标 · 匹配产品方案</div></div>';
+  }
+
+  function showWelcome() {
+    var h = '<div class="page">';
+    h += '<div class="welcome">';
+    h += '<div class="welcome-icon">🪟</div>';
+    h += '<div class="welcome-title">买窗 AI 顾问</div>';
+    h += '<div class="welcome-sub">6步需求标签 → AI 诊断分析 → 专属产品推荐方案</div>';
+    h += '<div class="welcome-features">';
+    h += '<div class="welcome-feature"><div class="welcome-feature-icon">🏠</div><div class="welcome-feature-text">逐空间<br/>需求诊断</div></div>';
+    h += '<div class="welcome-feature"><div class="welcome-feature-icon">🔍</div><div class="welcome-feature-text">6项性能<br/>量化分析</div></div>';
+    h += '<div class="welcome-feature"><div class="welcome-feature-icon">📋</div><div class="welcome-feature-text">分层方案<br/>产品推荐</div></div>';
+    h += '</div>';
+    h += '<button class="btn primary wide" onclick="startForm()">开始填写需求</button>';
+    h += '</div></div>';
+    el.innerHTML = h;
+  }
+
+  window.goBackToStart = function(){
+    selections = {};
+    prioOrder = [];
+    userNotes = '';
+    current = 0;
+    el.style.maxWidth = '520px';
+    showWelcome();
+  };
+
+  window.startForm = function(){
+    state = 'form';
+    selections = {};
+    prioOrder = [];
+    current = 0;
+    renderForm();
+  };
+
+  // ============ WINDOW DESIGN ENGINE ============
+  var currentDesignPage = 0;
+  var currentDesignCtx = null;
+  var designMode = 'manual'; // manual | photo
+
+  // ====== PRICING CONFIG (门窗价格体系) ======
+  var pricingConfig = {
+    unitPricePerSqm: 1280,    // 每平米单价（元/m²）
+    pricePerOpening: 300,     // 每扇开启扇价格（元/扇）
+    pricePerHardware: 480,    // 每套五金价格（元/套）
+    currency: '¥',
+    label: '报价明细'
+  };
+
+  // ====== PRICE CALCULATION ENGINE ======
+  function calculatePrice(design) {
+    var area = (design.width * design.height) / 1000000; // m²
+    var openCount = 0;
+    design.layout.columns.forEach(function(col) {
+      col.rows.forEach(function(r) { if (r.type === 'open') openCount++; });
+    });
+    var materialCost = Math.round(area * pricingConfig.unitPricePerSqm * 100) / 100;
+    var openingCost = openCount * pricingConfig.pricePerOpening;
+    var hardwareCost = openCount * pricingConfig.pricePerHardware;
+    var total = Math.round((materialCost + openingCost + hardwareCost) * 100) / 100;
+    return {
+      area: Math.round(area * 1000) / 1000,
+      openCount: openCount,
+      materialCost: materialCost,
+      openingCost: openingCost,
+      hardwareCost: hardwareCost,
+      total: total
+    };
+  }
+
+  // Window type configurations
+  var windowTypeConfigs = [
+    {
+      name: '平开窗',
+      openWidth:  { min: 400, max: 700, ideal: 600 },
+      openHeight: { max: 1500 },
+      splitStrategy: 'h',
+      preferredSymmetry: true,
+      borderColor: '#1D9E75',
+      fillColor: '#E8F5EF'
+    },
+    {
+      name: '推拉窗',
+      openWidth:  { min: 600, max: 1200, ideal: 800 },
+      splitStrategy: 'h',
+      preferredSymmetry: true,
+      fixedRatio: [0.5, 0.5],
+      borderColor: '#378ADD',
+      fillColor: '#E6F1FB'
+    },
+    {
+      name: '固定+平开组合窗',
+      openWidth:  { min: 400, max: 700, ideal: 600 },
+      openHeight: { max: 1500 },
+      splitStrategy: 'h',
+      preferredSymmetry: true,
+      forceCenterFixed: true,
+      borderColor: '#D4A24E',
+      fillColor: '#FDF6EC'
+    }
+  ];
+
+  // ====== 2D layout generator ======
+  // Layout format: { columns: [ { width: N, rows: [ {type, height, label, hinge?} ] } ] }
+  function generateAllSplitOptions(width, height, config) {
+    var results = [];
+    var ow = config.openWidth;
+    var oh = config.openHeight || { max: 1500 };
+    var openW = Math.min(ow.max, Math.max(ow.min, ow.ideal || 600));
+    var remainingW = width - openW;
+
+    var openH = Math.min(oh.max || 1500, Math.round(height * 0.7)); // open pane takes ~70% height
+    if (openH < 600) openH = Math.min(height, 1200);
+    var fixedH = height - openH;
+    var needVSplit = fixedH >= 100; // if enough height left, add bottom fixed pane
+
+    // Helper: build a column with optional vertical split
+    function makeColumn(w, type, label, hinge) {
+      if (type === 'open' && needVSplit) {
+        return {
+          width: w,
+          rows: [
+            { type: 'open', height: openH, label: label, hinge: hinge || 'left' },
+            { type: 'fixed', height: fixedH, label: nextFixedLabel() }
+          ]
+        };
+      }
+      return { width: w, rows: [{ type: type, height: height, label: label }] };
+    }
+
+    var fixedCounter = 0, openCounter = 0;
+    function nextFixedLabel() { fixedCounter++; return 'F' + fixedCounter; }
+    function nextOpenLabel() { openCounter++; return 'A' + openCounter; }
+
+    // Case 1: all open (very small window)
+    if (remainingW < 200) {
+      fixedCounter = 0; openCounter = 0;
+      results.push({
+        name: '单开启扇',
+        layout: { columns: [ makeColumn(width, 'open', nextOpenLabel(), 'left') ] },
+        reason: '洞口较小，单扇开启即可满足使用'
+      });
+      return results;
+    }
+
+    // Case 2: 经典款式1 — 左侧上开下固 + 右侧大固定
+    fixedCounter = 0; openCounter = 0;
+    results.push({
+      name: '经典款式1',
+      layout: {
+        columns: [
+          makeColumn(openW, 'open', nextOpenLabel(), 'left'),
+          { width: remainingW, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] }
+        ]
+      },
+      reason: '左侧开启+下固定，右侧大面积采光固定玻璃，兼顾通风与视野'
+    });
+
+    // Case 3: 经典款式2 — 左侧开启 + 右侧大固定（无上下分格，当不需要时）
+    if (!needVSplit) {
+      fixedCounter = 0; openCounter = 0;
+      results.push({
+        name: '经典款式2',
+        layout: {
+          columns: [
+            { width: openW, rows: [{ type: 'open', height: height, label: nextOpenLabel(), hinge: 'left' }] },
+            { width: remainingW, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] }
+          ]
+        },
+        reason: '单扇开启+大面积固定，简洁大方，适合中等尺寸洞口'
+      });
+    }
+
+    // Case 4: 经典款式3 — 对称双开启+下固定 + 中间大固定
+    if (remainingW >= openW * 2 + 200) {
+      var midW = width - openW * 2;
+      fixedCounter = 0; openCounter = 0;
+      results.push({
+        name: '经典款式3',
+        layout: {
+          columns: [
+            makeColumn(openW, 'open', nextOpenLabel(), 'left'),
+            { width: midW, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] },
+            makeColumn(openW, 'open', nextOpenLabel(), 'right')
+          ]
+        },
+        reason: '左右对称开启设计，中间大面积固定，通风均匀，视觉平衡'
+      });
+    }
+
+    // Case 5: 经典款式4 — 最外侧窄固定 + 开启+下固定 + 中间大固定
+    if (remainingW >= openW * 2 + 400 && width > 2400) {
+      var outerW = Math.max(150, Math.round((width - openW * 2 - (width - openW * 2) * 0.5) / 2));
+      // simplified: two narrow fixed columns on outer sides
+      var centerFixedW = width - openW * 2 - 150 * 2;
+      if (centerFixedW > 300) {
+        fixedCounter = 0; openCounter = 0;
+        results.push({
+          name: '经典款式4',
+          layout: {
+            columns: [
+              { width: 150, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] },
+              makeColumn(openW, 'open', nextOpenLabel(), 'left'),
+              { width: centerFixedW, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] },
+              makeColumn(openW, 'open', nextOpenLabel(), 'right'),
+              { width: 150, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] }
+            ]
+          },
+          reason: '最外侧窄固定增强结构，中间大固定保证采光，双侧开启通风'
+        });
+      }
+    }
+
+    // Case 6: 固+开 或 开+固（左右不对称）
+    if (results.length < 3) {
+      fixedCounter = 0; openCounter = 0;
+      results.push({
+        name: '开+固',
+        layout: {
+          columns: [
+            makeColumn(openW, 'open', nextOpenLabel(), 'left'),
+            { width: remainingW, rows: [{ type: 'fixed', height: height, label: nextFixedLabel() }] }
+          ]
+        },
+        reason: '开启扇在左侧，大面积固定保证观景效果'
+      });
+    }
+
+    // 去重：基于 layout 结构去重
+    var seen = new Set();
+    results = results.filter(function(r) {
+      var key = JSON.stringify(r.layout.columns.map(function(c) {
+        return c.width + ':' + c.rows.map(function(row) {
+          return row.type + '-' + Math.round(row.height);
+        }).join(',');
+      }));
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    // Top 3
+    if (results.length > 3) results = results.slice(0, 3);
+    return results;
+  }
+
+  // ====== Professional Window Drawing Engine (per 视觉表现与材质参数.pdf) ======
+  function drawLayoutCanvas(canvas, layout, totalW, totalH, config) {
+    var ctx = canvas.getContext('2d');
+    var scale = Math.min(520 / totalW, 300 / totalH);
+    var cw = Math.round(totalW * scale);
+    var ch = Math.round(totalH * scale);
+    var padX = 40, padY = 30, legendH = 50;
+    canvas.width = cw + padX * 2;
+    canvas.height = ch + padY * 2 + legendH + 20;
+    var ox = padX, oy = padY;
+
+    // Per spec: Fluorocarbon Gray only (#334155 → #1e293b), no other colors
+    var FRAME_LIGHT = '#334155';
+    var FRAME_DARK = '#1e293b';
+    var GLASS_BASE = '#e2ebf0';
+    var HANDLE_COLOR = '#64748b';
+    var TEXT_COLOR = '#334155';
+    var DIM_COLOR = '#64748b';
+
+    // Clear
+    ctx.fillStyle = '#FAF8F5';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Outer frame — fluorocarbon gray gradient (matte metal)
+    var frameGrad = ctx.createLinearGradient(ox, oy, ox + cw, oy + ch);
+    frameGrad.addColorStop(0, '#334155');
+    frameGrad.addColorStop(0.5, '#2d3a4f');
+    frameGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = frameGrad;
+    ctx.fillRect(ox, oy, cw, ch);
+
+    // Main frame border — 8px per spec
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(ox, oy, cw, ch);
+
+    // Internal mullion/transom line — 5px per spec
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(ox + 4, oy + 4, cw - 8, ch - 8);
+
+    // Draw columns
+    var px = ox;
+    layout.columns.forEach(function(col) {
+      var colW = Math.round(col.width * scale);
+      var py = oy;
+
+      col.rows.forEach(function(row) {
+        var rowH = Math.round(row.height * scale);
+        var isOpen = row.type === 'open';
+        var hinge = row.hinge || 'left';
+
+        // Active sash inset: 8px per spec
+        var inset = 8;
+        var ix = px + inset;
+        var iy = py + inset;
+        var iw = colW - inset * 2;
+        var ih = rowH - inset * 2;
+
+        // Glass: Clear White Glass #e2ebf0, 45%(TL) → 20%(BR) gradient
+        var glassGrad = ctx.createLinearGradient(ix, iy, ix + iw, iy + ih);
+        glassGrad.addColorStop(0, 'rgba(255,255,255,0.45)');
+        glassGrad.addColorStop(0.5, 'rgba(255,255,255,0.30)');
+        glassGrad.addColorStop(1, 'rgba(255,255,255,0.20)');
+        ctx.fillStyle = glassGrad;
+        ctx.fillRect(ix, iy, iw, ih);
+
+        // Sash inner border
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(ix, iy, iw, ih);
+
+        // Inner sash line
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = isOpen ? 5 : 3;
+        ctx.strokeRect(ix + 3, iy + 3, iw - 6, ih - 6);
+
+        // Glass reflection: white diagonal ~45°, varying thickness
+        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        var rx1 = ix + iw * 0.12;
+        var ry1 = iy + ih * 0.25;
+        var rx2 = ix + iw * 0.58;
+        var ry2 = iy + ih * 0.50;
+        ctx.beginPath();
+        ctx.moveTo(rx1, ry1);
+        ctx.lineTo(rx2, ry2);
+        ctx.stroke();
+        // Secondary reflection
+        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(rx1 + 6, ry1 - 2);
+        ctx.lineTo(rx2 + 6, ry2 - 2);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+
+        if (isOpen) {
+          // Opening direction diagonals
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          if (hinge === 'left') {
+            ctx.moveTo(ix + 8, iy + ih - 8);
+            ctx.lineTo(ix + iw - 8, iy + 8);
+          } else {
+            ctx.moveTo(ix + 8, iy + 8);
+            ctx.lineTo(ix + iw - 8, iy + ih - 8);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Handle: #64748b, 一字型, ~10% of pane height
+          ctx.fillStyle = HANDLE_COLOR;
+          var hLen = Math.max(14, Math.round(ih * 0.10));
+          var hThick = 3;
+          var hOff = 10;
+          if (hinge === 'left') {
+            ctx.fillRect(ix + iw - hOff - hThick, iy + ih / 2 - hLen / 2, hThick, hLen);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.fillRect(ix + iw - hOff - hThick + 1, iy + ih / 2 - hLen / 2, 1, hLen);
+          } else {
+            ctx.fillStyle = HANDLE_COLOR;
+            ctx.fillRect(ix + hOff, iy + ih / 2 - hLen / 2, hThick, hLen);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.fillRect(ix + hOff + 1, iy + ih / 2 - hLen / 2, 1, hLen);
+          }
+
+          // Hinge dots
+          ctx.fillStyle = '#475569';
+          var dR = 2.5;
+          if (hinge === 'left') {
+            ctx.beginPath(); ctx.arc(ix + 6, iy + 16, dR, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(ix + 6, iy + ih - 16, dR, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(ix + iw - 6, iy + 16, dR, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(ix + iw - 6, iy + ih - 16, dR, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // Label
+        ctx.fillStyle = TEXT_COLOR;
+        ctx.font = 'bold 13px ' + (getComputedStyle(document.documentElement).getPropertyValue('--font-body') || 'sans-serif').trim().split(',')[0];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(row.label || '', px + colW / 2, py + rowH / 2);
+        ctx.textAlign = 'start';
+        ctx.textBaseline = 'alphabetic';
+
+        // Bottom dimension label
+        var isBottomRow = (py + rowH >= oy + ch - 2);
+        if (isBottomRow && colW > 50) {
+          ctx.fillStyle = DIM_COLOR;
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(col.width + 'mm', px + colW / 2, oy + ch + 14);
+          ctx.textAlign = 'start';
+        }
+
+        // Right dimension label
+        var isLastCol = (px + colW >= ox + cw - 2);
+        if (isLastCol && rowH > 30) {
+          ctx.save();
+          ctx.translate(ox + cw + 10, py + rowH / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = DIM_COLOR;
+          ctx.font = '10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(row.height + 'mm', 0, 0);
+          ctx.restore();
+        }
+
+        py += rowH;
+      });
+      px += colW;
+    });
+
+    // Overall dimension labels
+    ctx.fillStyle = TEXT_COLOR;
+    ctx.font = 'bold 12px ' + (getComputedStyle(document.documentElement).getPropertyValue('--font-display') || 'serif').trim().split(',')[0];
+    ctx.textAlign = 'center';
+    ctx.fillText(totalW + 'mm（总宽）', ox + cw / 2, oy + ch + 28);
+    ctx.save();
+    ctx.translate(ox - 18, oy + ch / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(totalH + 'mm（总高）', -ctx.measureText(totalH + 'mm（总高）').width / 2, 0);
+    ctx.restore();
+    ctx.textAlign = 'start';
+
+    // Legend
+    var ly = oy + ch + legendH - 10;
+    var lx = ox;
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#555';
+
+    // Open pane legend
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(lx, ly, 18, 14);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(lx, ly, 18, 14);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(lx + 2, ly + 2, 14, 10);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(lx + 3, ly + 11);
+    ctx.lineTo(lx + 15, ly + 3);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#555';
+    ctx.fillText('A = 开启扇（含对角线表示开启方向）', lx + 24, ly + 11);
+
+    // Fixed pane legend
+    lx += 220;
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(lx, ly, 18, 14);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(lx, ly, 18, 14);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(lx + 2, ly + 2, 14, 10);
+    ctx.fillStyle = '#555';
+    ctx.fillText('F = 固定扇', lx + 24, ly + 11);
+  }
+
+  function startDesignPhase() {
+    var ctx = buildSelectionContext();
+    ctx.userNotes = userNotes;
+    currentDesignCtx = ctx;
+    currentDesignPage = 0;
+    designMode = 'manual';
+    renderDesignInput();
+  }
+  window.startDesignPhase = startDesignPhase;
+
+  function renderDesignInput() {
+    var h = '';
+    h += '<div class="design-phase active" id="designPhase">';
+
+    h += '<div class="report-header" style="margin-bottom:32px">';
+    h += '<div class="report-number">DESIGN PHASE</div>';
+    h += '<div class="report-title">门窗方案设计</div>';
+    h += '<div class="report-date">基于您的需求分析结果，输入洞口尺寸获取分格方案</div>';
+    h += '</div>';
+
+    h += '<div class="dim-tabs">';
+    h += '<div class="dim-tab' + (designMode==='manual'?' active':'') + '" onclick="switchDesignMode(\'manual\')">✏️ 手动输入尺寸</div>';
+    h += '<div class="dim-tab' + (designMode==='photo'?' active':'') + '" onclick="switchDesignMode(\'photo\')">🖊️ 上传手绘窗型图</div>';
+    h += '</div>';
+
+    // Mode: Manual
+    h += '<div class="dim-input-mode' + (designMode==='manual'?' active':'') + '" id="modeManual">';
+    h += '<div class="design-input-section">';
+    h += '<div class="design-section-title">请输入洞口尺寸</div>';
+    h += '<div class="design-section-sub">请测量洞口的宽、高、离地高度（单位 mm）</div>';
+    h += '<div class="dimension-inputs">';
+    h += '<div class="dim-field"><label>洞口宽度</label><input type="number" id="dimWidth" value="2400" min="400" max="6000" onchange="validateDims()"><div class="dim-unit">mm</div></div>';
+    h += '<div class="dim-field"><label>洞口高度</label><input type="number" id="dimHeight" value="2100" min="400" max="3600" onchange="validateDims()"><div class="dim-unit">mm</div></div>';
+    h += '<div class="dim-field"><label>离地高度</label><input type="number" id="dimFloor" value="900" min="0" max="2000" onchange="validateDims()"><div class="dim-unit">mm（地面到洞口下沿）</div></div>';
+    h += '</div>';
+    h += '<div id="sizeCheckMsg"></div>';
+    h += '<div style="display:flex;gap:10px;">';
+    h += '<button class="btn primary" style="flex:2;" onclick="generateDesigns()">生成门窗方案</button>';
+    h += '<button class="btn" style="flex:1;" onclick="document.getElementById(\'effectInput\').click()">AI生成效果图</button>';
+    h += '</div>';
+    h += '</div>';
+    h += '</div>';
+
+    // Mode: Photo
+    h += '<div class="dim-input-mode' + (designMode==='photo'?' active':'') + '" id="modePhoto">';
+    h += '<div class="design-input-section">';
+    h += '<div class="design-section-title">上传手绘门窗方案</div>';
+    h += '<div class="design-section-sub">手绘一张门窗分格草图，AI自动识别尺寸和分格结构</div>';
+    h += '<div class="photo-upload-area" onclick="document.getElementById(\'sketchInput\').click()">';
+    h += '<div class="photo-upload-icon">🖊️</div>';
+    h += '<div class="photo-upload-text">点击此处上传手绘草图</div>';
+    h += '<div class="photo-upload-hint">支持 JPG/PNG · AI识别分格方案</div>';
+    h += '</div>';
+    h += '<input type="file" id="sketchInput" accept="image/*" style="display:none" onchange="handleSketchUpload(this)">';
+    h += '<div id="sketchPreview" style="display:none;margin-top:12px;text-align:center;"></div>';
+    h += '<div id="sketchRecognizing" style="display:none;text-align:center;padding:24px 0;">';
+    h += '<div style="width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;"></div>';
+    h += '<div style="font-size:13px;color:var(--text-mid);">AI正在识别手绘方案...</div>';
+    h += '<div style="font-size:11px;color:var(--text-light);margin-top:4px;">提取分格结构 · 识别尺寸标注 · 生成正式方案</div>';
+    h += '</div>';
+    h += '</div>';
+    h += '</div>';
+
+    h += '<div class="design-results" id="designResults"></div>';
+
+    // Hidden effect upload
+    h += '<input type="file" id="effectInput" accept="image/*" style="display:none" onchange="handleEffectUpload(this)">';
+    h += '<div id="effectLoading" style="display:none;text-align:center;padding:32px 0;">';
+    h += '<div style="width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px;"></div>';
+    h += '<div style="font-size:13px;color:var(--text-mid);">AI正在生成门窗安装效果图...</div>';
+    h += '<div style="font-size:11px;color:var(--text-light);margin-top:4px;">场景构建中 · 光线渲染中 · 材质合成中</div>';
+    h += '</div>';
+    h += '<div id="effectPreviewWrap" style="display:none;margin-top:16px;">';
+    h += '<div class="design-input-section">';
+    h += '<div class="design-section-title">🎨 AI 门窗安装效果图</div>';
+    h += '<div class="design-section-sub">基于您的门窗方案生成的真实场景效果图</div>';
+    h += '<div id="effectPreview" style="text-align:center;"></div>';
+    h += '</div>';
+    h += '</div>';
+
+    // Back
+    h += '<div class="report-back"><button class="btn" onclick="scrollToReport()">← 返回需求分析报告</button></div>';
+    h += '</div>';
+
+    el.innerHTML = h;
+    el.style.maxWidth = '680px';
+    el.style.margin = '0 auto';
+    window.scrollTo(0, 0);
+    validateDims();
+  }
+
+  window.switchDesignMode = function(mode) {
+    designMode = mode;
+    renderDesignInput();
+  };
+
+  function validateDims() {
+    var w = parseInt(document.getElementById('dimWidth')?.value || 0);
+    var h = parseInt(document.getElementById('dimHeight')?.value || 0);
+    var f = parseInt(document.getElementById('dimFloor')?.value || 0);
+    var msgs = [];
+    if (w < 400 || w > 6000) msgs.push('<span class="size-check-warn">⚠️ 宽度超出推荐范围（400-6000mm）</span>');
+    else msgs.push('<span class="size-check-ok">✅ 宽度' + w + 'mm，在标准范围内</span>');
+    if (h < 400 || h > 3600) msgs.push('<span class="size-check-warn">⚠️ 高度超出推荐范围（400-3600mm）</span>');
+    else msgs.push('<span class="size-check-ok">✅ 高度' + h + 'mm，在标准范围内</span>');
+    if (f < 900) msgs.push('<span class="size-check-warn">⚠️ 离地高度' + f + 'mm &lt; 900mm，需使用安全玻璃</span>');
+    else msgs.push('<span class="size-check-ok">✅ 离地高度' + f + 'mm，正常</span>');
+    var area = w * h / 1e6;
+    if (area > 3) msgs.push('<span class="size-check-warn">⚠️ 1.单块玻璃面积超过3m²，需要进行玻璃加厚</span>');
+    if (h > 2100) msgs.push('<span class="size-check-warn">⚠️ 2.门窗高度超过2100mm，需要使用加强中梃</span>');
+
+    var el = document.getElementById('sizeCheckMsg');
+    if (el) el.innerHTML = msgs.map(function(m){return '<div class="size-check-item">'+m+'</div>';}).join('');
+  }
+  window.validateDims = validateDims;
+
+  // ====== SKETCH UPLOAD & AI RECOGNITION DEMO ======
+  window.handleSketchUpload = function(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var preview = document.getElementById('sketchPreview');
+      if (preview) {
+        preview.style.display = 'block';
+        preview.innerHTML = '<img src="' + e.target.result + '" style="max-width:100%;max-height:200px;border-radius:10px;border:1px solid var(--border);">';
+      }
+      showSketchRecognizing();
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function showSketchRecognizing() {
+    var rec = document.getElementById('sketchRecognizing');
+    if (rec) rec.style.display = 'block';
+    setTimeout(function() {
+      generateSketchDesign();
+    }, 2500);
+  }
+
+  function generateSketchDesign() {
+    var design = {
+      name: '手绘方案识别',
+      layout: {
+        columns: [
+          { width: 600, rows: [
+            { type: 'open', height: 1350, label: 'A1', hinge: 'left' },
+            { type: 'fixed', height: 450, label: 'F1' }
+          ]},
+          { width: 1800, rows: [
+            { type: 'fixed', height: 1800, label: 'F2' }
+          ]}
+        ]
+      },
+      reason: 'AI识别手绘方案：左侧开启扇（上）+ 下固定，右侧大面积固定玻璃，兼顾通风与采光',
+      config: windowTypeConfigs[0],
+      width: 2400,
+      height: 1800,
+      floorHeight: 900,
+      windowType: '平开窗',
+      index: 0
+    };
+    currentDesignPage = 0;
+    var designs = [design];
+    window._designData = designs;
+    var resultsEl = document.getElementById('designResults');
+    if (!resultsEl) return;
+    resultsEl.classList.add('active');
+    var rec = document.getElementById('sketchRecognizing');
+    if (rec) rec.style.display = 'none';
+    renderDesignResults(designs);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  // ====== EFFECT IMAGE UPLOAD DEMO ======
+  window.handleEffectUpload = function(input) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var loading = document.getElementById('effectLoading');
+    var previewWrap = document.getElementById('effectPreviewWrap');
+    if (loading) loading.style.display = 'block';
+    if (previewWrap) previewWrap.style.display = 'none';
+    setTimeout(function() {
+      if (loading) loading.style.display = 'none';
+      if (previewWrap) {
+        previewWrap.style.display = 'block';
+        var preview = document.getElementById('effectPreview');
+        if (preview) {
+          preview.innerHTML = '<img src="./生成效果.png" style="max-width:100%;border-radius:12px;border:1px solid var(--border);box-shadow:0 4px 20px rgba(0,0,0,0.08);">';
+        }
+      }
+      var el = document.getElementById('effectPreviewWrap');
+      if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }, 3000);
+  };
+
+  window.generateDesigns = function() {
+    var w = parseInt(document.getElementById('dimWidth').value || 2400);
+    var h = parseInt(document.getElementById('dimHeight').value || 2100);
+    var f = parseInt(document.getElementById('dimFloor').value || 900);
+
+    if (isNaN(w) || isNaN(h) || w < 200 || w > 10000) return;
+
+    // Pick best window type based on demand
+    var configIdx = 0; // default: 平开窗
+    if (currentDesignCtx && currentDesignCtx.priorityIdx) {
+      var priorityNames = currentDesignCtx.priority || [];
+      if (priorityNames[0] === '通风换气') configIdx = 1; // 推拉窗 for ventilation
+      if (priorityNames[0] === '采光视野') configIdx = 2; // 组合窗 for light
+    }
+    var config = windowTypeConfigs[configIdx];
+
+    // Generate all split options
+    var allOptions = generateAllSplitOptions(w, h, config);
+
+    // Merge into 3 options with window type name
+    var designs = allOptions.map(function(opt, i) {
+      opt.config = config;
+      opt.width = w;
+      opt.height = h;
+      opt.floorHeight = f;
+      opt.windowType = config.name;
+      opt.index = i;
+      return opt;
+    });
+
+    currentDesignPage = 0;
+    renderDesignResults(designs);
+  };
+
+  function renderDesignResults(designs) {
+    var resultsEl = document.getElementById('designResults');
+    if (!resultsEl) return;
+    resultsEl.classList.add('active');
+
+    var d = designs[currentDesignPage];
+    if (!d) return;
+
+    var canvasId = 'designCanvas_' + d.index;
+    var h = '';
+
+    // Design switch
+    h += '<div class="design-switch">';
+    if (currentDesignPage > 0) {
+      h += '<button class="btn" onclick="designPrev()">← 上一个</button>';
+    } else {
+      h += '<div></div>';
+    }
+    h += '<span class="page-num">方案 ' + (currentDesignPage + 1) + ' / ' + designs.length + '</span>';
+    if (currentDesignPage < designs.length - 1) {
+      h += '<button class="btn" onclick="designNext()">下一个 →</button>';
+    } else {
+      h += '<div></div>';
+    }
+    h += '</div>';
+
+    // Design card
+    var recClass = d.index === 0 ? ' recommended' : '';
+    h += '<div class="design-card' + recClass + '">';
+    h += '<div class="design-card-header">';
+    h += '<div class="design-card-name">' + d.windowType + ' · ' + d.name + '</div>';
+    if (d.index === 0) h += '<div class="design-card-badge">⭐ 推荐</div>';
+    else h += '<div class="design-card-badge alt">方案' + (d.index + 1) + '</div>';
+    h += '</div>';
+
+    // Canvas
+    h += '<div class="design-canvas-wrap">';
+    h += '<canvas id="' + canvasId + '"></canvas>';
+    h += '</div>';
+
+    // Specs
+    h += '<div class="design-specs">';
+    h += '<span class="design-spec">洞口 ' + d.width + '×' + d.height + 'mm</span>';
+    h += '<span class="design-spec">离地 ' + d.floorHeight + 'mm</span>';
+    var openCount = 0;
+    d.layout.columns.forEach(function(col){
+      col.rows.forEach(function(r){ if (r.type === 'open') openCount++; });
+    });
+    h += '<span class="design-spec">' + openCount + '扇开启</span>';
+    if (d.floorHeight < 900) h += '<span class="design-spec">钢化玻璃</span>';
+    h += '</div>';
+
+    // Match reason
+    h += '<div class="design-match">';
+    h += '<span class="design-match-icon">📐</span>' + d.reason;
+    h += '</div>';
+
+    // ====== PRICING DISPLAY ======
+    var priceData = calculatePrice(d);
+    h += '<div class="pricing-section">';
+    h += '<div class="pricing-title">💰 ' + pricingConfig.label + '</div>';
+    h += '<div class="pricing-body">';
+    // Row 1: Area
+    h += '<div class="pricing-row">';
+    h += '<span class="pricing-item">窗洞面积</span>';
+    h += '<span class="pricing-formula">' + d.width + '×' + d.height + ' = ' + priceData.area.toFixed(2) + ' m²</span>';
+    h += '<span class="pricing-value">' + pricingConfig.currency + priceData.materialCost.toFixed(2) + '</span>';
+    h += '</div>';
+    // Row 2: Opening panes
+    h += '<div class="pricing-row">';
+    h += '<span class="pricing-item">开启扇</span>';
+    h += '<span class="pricing-formula">' + priceData.openCount + '扇 × ' + pricingConfig.currency + pricingConfig.pricePerOpening + '/扇</span>';
+    h += '<span class="pricing-value">' + pricingConfig.currency + priceData.openingCost + '</span>';
+    h += '</div>';
+    // Row 3: Hardware
+    h += '<div class="pricing-row">';
+    h += '<span class="pricing-item">五金配件</span>';
+    h += '<span class="pricing-formula">' + priceData.openCount + '套 × ' + pricingConfig.currency + pricingConfig.pricePerHardware + '/套</span>';
+    h += '<span class="pricing-value">' + pricingConfig.currency + priceData.hardwareCost + '</span>';
+    h += '</div>';
+    // Row 4: Total
+    h += '<div class="pricing-row pricing-total-row">';
+    h += '<span class="pricing-item" style="font-weight:700">合计报价</span>';
+    h += '<span class="pricing-formula" style="font-size:12px;color:var(--accent-dark)">不含安装/运输</span>';
+    h += '<span class="pricing-total">' + pricingConfig.currency + priceData.total.toFixed(2) + '</span>';
+    h += '</div>';
+    h += '</div>';
+    // Config hint
+    h += '<div class="pricing-config-hint">⚙️ 门窗价格体系：平米单价' + pricingConfig.currency + pricingConfig.unitPricePerSqm + '/m² · 开启扇' + pricingConfig.currency + pricingConfig.pricePerOpening + '/扇 · 五金' + pricingConfig.currency + pricingConfig.pricePerHardware + '/套</div>';
+    h += '</div>';
+
+    h += '</div>';
+
+    // AI效果图按钮
+    h += '<div style="display:flex;gap:10px;margin-top:14px;">';
+    h += '<button class="btn" style="flex:1;" onclick="document.getElementById(\'effectInput\').click()">🎨 AI生成效果图</button>';
+    h += '</div>';
+
+    // Action buttons
+    h += '<div class="design-nav-bottom">';
+    h += '<button class="btn" onclick="designPrev()" style="flex:0;min-width:80px;">← 上一个</button>';
+    h += '<button class="btn primary" onclick="designNext()" style="flex:0;min-width:80px;">下一个 →</button>';
+    h += '</div>';
+
+    resultsEl.innerHTML = h;
+
+    // Draw canvas after DOM is ready
+    setTimeout(function(){
+      var canvas = document.getElementById(canvasId);
+      if (canvas && d) {
+        drawLayoutCanvas(canvas, d.layout, d.width, d.height, d.config);
+      }
+    }, 50);
+
+    window._designData = designs;
+  }
+
+  window.designPrev = function() {
+    if (currentDesignPage > 0) currentDesignPage--;
+    renderDesignResults(window._designData);
+  };
+
+  window.designNext = function() {
+    if (window._designData && currentDesignPage < window._designData.length - 1) currentDesignPage++;
+    renderDesignResults(window._designData);
+  };
+
+  window.scrollToReport = function() {
+    el.innerHTML = generateReportHTML(currentDesignCtx || buildSelectionContext(), diagnoseNeeds(currentDesignCtx || buildSelectionContext()));
+    el.style.maxWidth = '780px';
+    window.scrollTo(0, 0);
+  };
+
+  // Kick off the app
+  showWelcome();
+})();
+</script>
+</body>
+</html>
